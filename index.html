@@ -463,22 +463,36 @@ function ensureAddressProjection() {
   return addressProjectionPromise;
 }
 
+// GitHub Pages compresses the answer when a browser asks for a file's size, so read it from a one-byte range instead.
+async function addressDatabaseSize(url) {
+  const response = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+  const size = Number((response.headers.get('Content-Range') || '').split('/')[1]);
+  response.body?.cancel();
+  if (response.status !== 206 || !size) throw new Error('網站沒有提供地址資料庫的大小');
+  return size;
+}
+
 async function getAddressWorker(districtCode) {
   if (addressWorkerDistrict === districtCode && addressWorkerPromise) return addressWorkerPromise;
   disposeAddressWorker(addressWorker);
   addressWorker = null;
   addressWorkerDistrict = districtCode;
   addressWorkerPromise = (async () => {
-    const assets = await ensureAddressHttpVfs();
+    const databaseUrl = new URL('data/' + districtCode + '.db', window.location.href).toString();
+    const [assets, databaseSize] = await Promise.all([ensureAddressHttpVfs(), addressDatabaseSize(databaseUrl)]);
     const workerScriptUrl = URL.createObjectURL(new Blob([assets.workerSource], { type: 'text/javascript' }));
     let worker;
     try {
       worker = await assets.createDbWorker([{
         from: 'inline',
         config: {
-          serverMode: 'full',
+          // One chunk that holds the whole file: this mode takes the size from here instead of asking the server.
+          serverMode: 'chunked',
           requestChunkSize: 4096,
-          url: new URL('data/' + districtCode + '.db', window.location.href).toString()
+          databaseLengthBytes: databaseSize,
+          serverChunkSize: databaseSize,
+          urlPrefix: databaseUrl + '?part=',
+          suffixLength: 1
         }
       }], workerScriptUrl, assets.wasmUrl);
     } finally {
