@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桃小巴幾點來</title>
+<style>
+:root{color-scheme:light;--ink:#14231f;--soft:#40524b;--paper:#f7f8f4;--card:#fff;--green:#0f5441;--board:#0b3d30;--lime:#d7f36b;--line:#b4c2b8;--pale:#e7f0e6;--sand:#ffe2a8;font-size:20px}
+:root[data-size=normal]{font-size:16px}
+:root[data-size=big]{font-size:25px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 "Noto Sans TC Variable","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+header,main,footer{max-width:34rem;margin:auto;padding-inline:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.sizes{display:flex;align-items:center;gap:6px;font-size:16px}
+.sizes button{width:48px;min-height:48px;padding:0;justify-content:center;border-color:var(--line)}
+.sizes button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+header b{font-size:1.1rem;display:flex;align-items:center;gap:10px;white-space:nowrap}
+header i{width:44px;height:44px;flex:none;border-radius:12px;background:var(--green);color:var(--lime);display:grid;place-items:center;font-style:normal;font-size:24px}
+h1{font-size:1.6rem;line-height:1.25;margin:.5rem 0 .8rem;outline:0}
+h2{font-size:1.15rem;line-height:1.35;margin:1.6rem 0 .6rem;outline:0}
+p{margin:.5rem 0;text-wrap:pretty}
+button,a.btn{font:inherit;font-weight:700;line-height:1.35;color:var(--ink);background:var(--card);border:2px solid var(--green);border-radius:14px;min-height:56px;padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:12px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #e08a00;outline-offset:3px}
+svg{width:1.6rem;height:1.6rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.main{width:100%;min-height:88px;text-wrap:balance;margin-bottom:14px;text-align:left;font-size:1.25rem}
+.first{background:var(--green);color:#fff}
+.main small{display:block;font-size:max(.9rem,15px);font-weight:400}
+.soft{color:var(--soft);font-size:max(.9rem,15px)}
+.stop{width:100%;display:block;text-align:left;margin-bottom:14px;border-color:var(--line);padding:14px 16px;font-weight:400}
+.stop strong{display:block;font-size:1.3rem;line-height:1.3}
+.stop .walk{display:block;color:var(--green);font-weight:700}
+.stop .t{display:flex;gap:12px;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.stop .t b{flex:none;font-size:1.25rem;font-variant-numeric:tabular-nums}
+div.stop{border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.jobs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.tidy{margin:0 0 22px}
+.board{background:var(--board);color:#fff;border-radius:18px;padding:16px 18px}
+.board .k{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.board .big{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .8rem;font-size:3.4rem;line-height:1.1;font-weight:800;color:var(--lime);font-variant-numeric:tabular-nums;margin:.2rem 0}
+.board .big small{font-size:1.1rem;font-weight:700;line-height:1.4}
+.board .to{font-size:1.45rem;font-weight:800;line-height:1.3;margin:0}
+.board .live{background:var(--lime);color:var(--board);border-radius:8px;padding:0 .5rem}
+.board.ahead{background:var(--card);color:var(--ink);border:3px solid var(--green)}
+.board.ahead .big{color:var(--green)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:1rem}
+.chips button{border-color:var(--line)}
+.chips button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+li b{font-size:1.45rem;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.tag{display:inline-block;background:var(--sand);border-radius:6px;padding:0 .45rem;font-weight:700}
+.all{width:100%;justify-content:center;margin-top:14px}
+.acts{display:grid;gap:12px;margin-top:1.6rem}
+.note{background:var(--pale);border-radius:14px;padding:12px 16px;margin:1rem 0}
+label{display:block;font-weight:700;margin-bottom:.4rem}
+input{font:inherit;font-size:1.15rem;width:100%;min-height:64px;border:3px solid var(--green);border-radius:14px;padding:8px 14px;background:#fff;color:var(--ink)}
+footer{padding-block:20px 40px;margin-top:1.6rem;border-top:1px solid var(--line)}
+footer .soft a{color:var(--green);font-weight:700}
+.heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<header><b><i aria-hidden="true">桃</i>桃小巴</b><div class="sizes" id="sizes" role="group" aria-label="字的大小"><span aria-hidden="true">字級</span><button type="button" data-size="normal" aria-label="一般字" style="font-size:16px">小</button><button type="button" data-size="large" aria-label="大字" style="font-size:20px">中</button><button type="button" data-size="big" aria-label="特大字" style="font-size:25px">大</button></div></header>
+<main id="app"><h1>桃小巴幾點來？</h1><p id="wait" role="status">正在讀取班表…</p></main>
+<p class="heard" id="heard" role="status"></p>
+<footer>
+<p>看不懂或等不到車，可以打電話問。</p>
+<a class="btn" href="tel:1999"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l1.5 5-2.5 1.8a12 12 0 0 0 5.2 5.2L16 12.5l5 1.5v4a2 2 0 0 1-2 2A15 15 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>打 1999 市民專線</a>
+<p class="soft" id="src"></p>
+<p class="soft">這不是官方網站。班次可能臨時調整，請以<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方公車動態</a>為準。我的站牌只存在這支手機或電腦裡。</p>
+</footer>
+<script>
+{
+/* ---------- small helpers ---------- */
+const $=id=>document.getElementById(id), app=$('app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={
+  get(k){try{return JSON.parse(localStorage.getItem('txb.'+k))}catch{return null}},
+  set(k,v){try{localStorage.setItem('txb.'+k,JSON.stringify(v));return true}catch{return false}}
+};
+const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+const icon={
+  pin:svg('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  find:svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>'),
+  star:svg('<path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/>'),
+  walk:svg('<circle cx="13" cy="4" r="1.8"/><path d="m8 21 3-6 3 2.5V21M11 15l1-6-4 2v3M12 9l3 3h3"/>'),
+  say:svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
+  send:svg('<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'),
+  map:svg('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>'),
+  back:svg('<path d="M15 5l-7 7 7 7"/>')
+};
+const button=(cls,attr,html)=>'<button type="button" class="'+cls+'" '+attr+'>'+html+'</button>';
+
+/* ---------- settings ---------- */
+// Where people go, found by stop name. The first pattern wins, so a railway station comes before a bus station.
+const PLACES={'醫院':[/醫院|診所|衛生所|分院|長庚轉運站/],'市場':[/市場/],'車站':[/火車站|高鐵桃園站|捷運.*站/,/車站|轉運站/],'公所':[/區公所|市政府|戶政/],'郵局農會':[/郵局|農會/]};
+const DEMO=[['觀音區公所',25.0363,121.0826],['新屋區公所',24.9722,121.1058],['大園區公所',25.0636,121.1966],['八德區公所',24.9287,121.2846],['復興角板山',24.8183,121.3525]];
+const WALK=48;       // metres a minute: 0.8 m/s, an unhurried older walker
+const DETOUR=1.3;    // streets are about 30% longer than a straight line
+const BUS_KMH=40;    // used only where the official ride time is missing; faster than 9 in 10 lines, so it errs early
+const LATE=15;       // minutes an estimated bus is still shown as "may not have come yet"
+
+/* ---------- time and distance ---------- */
+const metres=(a,b)=>{const k=111320;return Math.hypot((b.lon-a.lon)*k*Math.cos(a.lat*Math.PI/180),(b.lat-a.lat)*k)};
+const walkMin=m=>Math.max(1,Math.ceil(m*DETOUR/WALK));
+const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?m[1]*60+ +m[2]:NaN};
+const clock=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const period=m=>{m%=1440;return m<300?'凌晨':m<720?'上午':m<780?'中午':m<1080?'下午':'晚上'};
+const spoken=m=>{const h=Math.floor(m/60)%24;return period(m)+(h%12||12)+'點'+(m%60?m%60+'分':'')};
+const minutes=n=>n<60?n+' 分鐘':Math.floor(n/60)+' 小時'+(n%60?' '+n%60+' 分鐘':'');
+const dayName=d=>{const x=new Date(d+'T12:00');return(x.getMonth()+1)+' 月 '+x.getDate()+' 日（星期'+'日一二三四五六'[x.getDay()]+'）'};
+const dayWord=(d,day)=>new Date(d+'T12:00')-new Date(day+'T12:00')===86400000?'明天':dayName(d);
+
+/* ---------- data: routes in, stops out ---------- */
+let D,lines=[],stops=[],byId=new Map(),memo=new Map();
+const once=(key,make)=>{if(!memo.has(key))memo.set(key,make());return memo.get(key)};
+function build(){
+  const named=new Map();
+  for(const r of D.routes)for(const g of [1,2]){
+    const way=g=>r.stations.edges.filter(e=>e.goBack===g).sort((a,b)=>a.orderNo-b.orderNo).map((e,k)=>({id:e.node.id,name:e.node.name.trim(),lat:+e.node.lat,lon:+e.node.lon,g,k}));
+    // Minutes from the start of the trip to each stop, from the official system's own time for each stop.
+    const rides=g=>D.rides?.[r.id+'-'+g];
+    // T221, T518 and T803 list no times for the way back because the same bus carries straight on, so each is one trip.
+    const on=rides(1)&&rides(2)&&!Object.values(D.schedulesByRoute[r.id]||{}).some(d=>d?.edges?.some(e=>e.node.goBack===2));
+    if(on&&g===2)continue;
+    const st=on?[...way(1),...way(2)]:way(g),turn=way(1).length-1;
+    if(st.length<2)continue;
+    let km=0,far=0;
+    st.forEach((s,i)=>{if(i)km+=metres(st[i-1],s)/1000;s.km=km;if(metres(st[0],s)>metres(st[0],st[far]))far=i});
+    const line={key:r.id+'-'+g,id:String(r.id),no:r.name,g,st,km,rides:on?[...rides(1),...rides(2)]:rides(g),far:on?turn:far,loop:on||metres(st[0],st.at(-1))<300,to:(g===1?r.destination:r.departure)||st.at(-1).name};
+    lines.push(line);
+    st.forEach((s,i)=>{
+      if(i===st.length-1)return; // nobody boards at the end of the line
+      const same=named.get(s.name)||[];
+      let stop=same.find(x=>x.at.some(p=>metres(p,s)<200)); // both sides of the road are one stop to a rider
+      if(!stop){stop={id:String(s.id),name:s.name,at:[],calls:[]};stops.push(stop);named.set(s.name,[...same,stop])}
+      if(!stop.at.some(p=>metres(p,s)<5))stop.at.push(s);
+      stop.calls.push({line,i,s});
+    });
+  }
+  for(const s of stops)for(const c of s.calls)if(!byId.has(String(c.s.id)))byId.set(String(c.s.id),s);
+  for(const s of stops)byId.set(s.id,s);
+}
+/* ---------- favourite stops ---------- */
+// Kept on this device only, as 'txb.stops': [{id,name,lat,lon}]. index.html reads and writes the same list.
+// The official system sometimes gives a pole a new number, so a stop that has moved on is found again by name and place.
+const saved=()=>{const a=store.get('stops');return Array.isArray(a)?a.filter(f=>f&&f.name&&Number.isFinite(f.lat)&&Number.isFinite(f.lon)):[]};
+const stopOf=f=>{const s=byId.get(String(f.id));return s?.name===f.name?s:stops.find(x=>x.name===f.name&&x.at.some(p=>metres(p,f)<300))};
+const isSaved=s=>saved().some(f=>stopOf(f)===s);
+const asSaved=s=>({id:s.id,name:s.name,lat:s.at[0].lat,lon:s.at[0].lon});
+// Departure times from the first stop, in minutes after midnight.
+const departures=(line,day)=>once('d'+line.key+day,()=>{
+  const out=[];
+  for(const {node:n} of D.schedulesByRoute[line.id]?.[day]?.edges||[]){
+    if(n.goBack!==line.g)continue;
+    if(n.scheduleTime){out.push(toMin(n.scheduleTime));continue}
+    const from=toMin(n.startTime),step=((+n.lowerLimit||+n.upperLimit)+(+n.upperLimit||+n.lowerLimit))/2;
+    let until=toMin(n.endTime);if(until<from)until+=1440;
+    if(step>0)for(let t=from;t<=until;t+=step)out.push(Math.floor(t));
+  }
+  return [...new Set(out.filter(Number.isFinite))].sort((a,b)=>a-b);
+});
+// F901A lists stops for the way back but no times. That is "not known", never "no bus".
+const untimed=line=>once('u'+line.key,()=>D.scheduleDates.every(d=>!departures(line,d).length));
+// Whole ride in minutes. Where one bus shuttles back and forth, it cannot take longer than the gap before the return trip.
+const rideTotal=(line,day)=>once('r'+line.key+day,()=>{
+  let total=line.km*1.15/BUS_KMH*60;
+  const other=lines.find(x=>x.id===line.id&&x.g!==line.g),mine=departures(line,day);
+  if(other&&mine.length>1){
+    const all=[...mine.map(t=>[t,1]),...departures(other,day).map(t=>[t,0])].sort((a,b)=>a[0]-b[0]);
+    if(all.every((x,k)=>!k||x[1]!==all[k-1][1])){
+      const gap=Math.min(...all.flatMap((x,k)=>x[1]&&all[k+1]?[all[k+1][0]-x[0]]:[]));
+      if(gap>=10)total=Math.min(total,gap*.9);
+    }
+  }
+  return total;
+});
+const ride=(line,i,day)=>line.rides?line.rides[i]:line.km?rideTotal(line,day)*line.st[i].km/line.km:0;
+// First stop: the timetable's own minute. Later stops: rounded down to 5 minutes, so the rider is early rather than late.
+const passes=(line,i,day)=>departures(line,day).map(dep=>({dep,t:i?Math.max(dep,Math.floor((dep+ride(line,i,day))/5)*5):dep}));
+const label=(line,i)=>{
+  const end=line.st.at(-1).name,far=line.st[line.far].name;
+  if(line.loop)return i<line.far&&far!==line.st[i].name?'往 '+far:'回 '+end;
+  return'往 '+(line.to===line.st[i].name?end:line.to); // never "to" the stop the rider is standing at
+};
+const goalOn=(line,i,want)=>{for(const p of PLACES[want]){const g=line.st.slice(i+1).find(x=>p.test(x.name)&&x.name!==line.st[i].name);if(g)return g}};
+// Every bus at this stop on one day, all routes together, sorted by time.
+const callsAt=(stop,day,want='')=>once('c'+stop.id+day+want,()=>{
+  const out=[];
+  for(const {line,i,s} of stop.calls){
+    const goal=want?goalOn(line,i,want):null;
+    if(want&&!goal)continue;
+    for(const {dep,t} of passes(line,i,day)){
+      if(out.some(c=>c.line===line&&c.dep===dep&&Math.abs(c.t-t)<=5))continue; // two poles of one stop
+      out.push({t,dep,line,i,s,exact:!i,label:label(line,i),goal});
+    }
+  }
+  return out.sort((a,b)=>a.t-b.t);
+});
+function today(){
+  const now=new Date(),key=dayKey(now),mins=now.getHours()*60+now.getMinutes(),dates=D.scheduleDates;
+  if(dates.includes(key))return{day:key,mins,sample:false};
+  return{day:dates.find(d=>new Date(d+'T12:00').getDay()===now.getDay())||dates[0],mins,sample:true};
+}
+function nextDay(stop,day,want){
+  for(const d of D.scheduleDates){const c=d>day&&callsAt(stop,d,want)[0];if(c)return{d,c}}
+}
+// Buses back from the goal to within 250 m of this stop, on the same day.
+function wayBack(stop,goal,day,after){
+  const out=[],unknown=new Set();
+  for(const line of lines){
+    const a=line.st.findIndex(x=>metres(x,goal)<250);if(a<0)continue;
+    const b=line.st.findIndex((x,k)=>k>a&&stop.at.some(p=>metres(x,p)<250));if(b<0)continue;
+    if(untimed(line))unknown.add(line.no);
+    for(const {t} of passes(line,a,day))if(t>=after)out.push({t,line,on:line.st[a].name,off:line.st[b].name});
+  }
+  return{back:out.sort((x,y)=>x.t-y.t),unknown:[...unknown]};
+}
+
+/* ---------- live arrivals from the official system ---------- */
+let live=new Map(),liveAt=0,liveOff=0,liveFor='',asks=0;
+async function askLive(list){
+  const ids=[...new Set(list.flatMap(s=>s.calls.map(c=>c.line.id)))].slice(0,20),mine=++asks;
+  if(!ids.length||Date.now()<liveOff||(liveFor===ids.join()&&Date.now()-liveAt<25000))return false;
+  const query='query {'+ids.map((id,i)=>'r'+i+':route(xno:'+Number(id)+',lang:"zh"){estimateTimes(first:200){edges{node{id goBack comeTime etas{etaTime}}}}}').join(' ')+'}';
+  try{
+    const r=await fetch('https://ebus.tycg.gov.tw/ebus/graphql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});
+    const d=(await r.json()).data;
+    if(mine!==asks)return false; // the rider has moved on to another screen
+    liveFor=ids.join();live=new Map(); // each way's stops in travel order, so a loop that passes a stop twice keeps both
+    ids.forEach((id,i)=>(d['r'+i]?.estimateTimes?.edges||[]).forEach(({node:n})=>{
+      const way=id+'-'+n.goBack,eta=Math.min(...(n.etas||[]).map(e=>Number(e.etaTime)).filter(x=>x>=0));
+      live.set(way,[...(live.get(way)||[]),{id:String(n.id),eta,at:toMin(n.comeTime),over:n.comeTime===''&&eta===Infinity}]);
+    }));
+    liveAt=Date.now();return true;
+  }catch{liveOff=Date.now()+300000;return false} // the timetable still answers the question
+}
+// The official system knows the next bus at each stop: minutes away when it is on the road, otherwise a clock time.
+// That replaces the closest timetable entry, and any entry before it is a bus that has already gone.
+function withLive(list,mins){
+  const age=(Date.now()-liveAt)/60000;let out=[...list];
+  if(age>1.5)return list;
+  for(const first of new Map(list.map(c=>[c.line.key+'|'+c.i,c])).values()){
+    const {line,i,s,exact}=first,way=live.get(line.id+'-'+s.g)||[],id=String(s.id);
+    const row=way[s.k]?.id===id?way[s.k]:way.find(x=>x.id===id),coming=Number.isFinite(row?.eta);
+    const here=c=>c.line===line&&c.i===i;
+    if(row?.over){out=out.filter(c=>!here(c)||c.dep>mins);continue} // nothing on the way, so a bus that has set off has passed
+    const t=coming?mins+Math.max(0,Math.floor(row.eta-age)):exact?row?.at:Math.floor(row?.at/5)*5;
+    if(!(t>mins-60))continue;
+    const far=c=>here(c)?Math.abs(c.t-t):Infinity;
+    const next=out.reduce((a,c)=>far(c)<far(a)?c:a),listed=far(next)<=45;
+    out=out.filter(c=>!here(c)||(listed&&c===next)||c.t>t).map(c=>listed&&c===next?{...c,t,live:coming}:c);
+    if(!listed)out.push({...first,t,dep:null,live:coming}); // a bus the timetable does not have
+  }
+  return out.sort((a,b)=>a.t-b.t);
+}
+
+/* ---------- screens ---------- */
+let editing=false,removed=null;
+let place='',tomorrow=false,everything=false,notice='',here=null,hereName='',asking=false;
+const backBtn=button('','data-go="home"',icon.back+'回首頁');
+const findBtn=button('main first','data-go="find"',icon.find+'<span>改用站名找</span>');
+const goalText=c=>c.goal&&!c.label.includes(c.goal.name)?'，會到「'+esc(c.goal.name)+'」':'';
+const nearest=()=>here?stops.map(s=>({s,m:Math.min(...s.at.map(p=>metres(here,p)))})).filter(x=>x.m<=2000).sort((a,b)=>a.m-b.m).slice(0,5):[];
+function brief(stop,mins,day,n,walk=0){
+  const all=callsAt(stop,day),c=withLive(all,mins).filter(x=>x.t>=mins).filter((x,k,a)=>!a.slice(0,k).some(y=>y.t===x.t&&y.label===x.label)).slice(0,n);
+  if(!c.length){const x=nextDay(stop,day);return'<span class="t">'+(all.length||x?'今天沒有車'+(all.length?'了':'')+'。'+(x?dayWord(x.d,day)+' '+clock(x.c.t)+' '+esc(x.c.label):''):'班表沒有寫時間')+'</span>'}
+  return c.map(x=>'<span class="t"><b>'+clock(x.t)+'</b><span>'+esc(x.label)+(x.t<mins+walk?'<br>走過去可能來不及':'')+'</span></span>').join('');
+}
+// What the stop screen shows: today from now on, or the whole of tomorrow.
+function showing(s){
+  const now=today(),after=D.scheduleDates.find(d=>d>now.day),ahead=!!(tomorrow&&after);
+  const day=ahead?after:now.day,mins=ahead?-1:now.mins,all=ahead?callsAt(s,day,place):withLive(callsAt(s,day,place),mins);
+  return{sample:now.sample,after:after&&dayWord(after,now.day),ahead,day,mins,word:ahead?dayWord(day,now.day):'今天',all,next:all.filter(c=>c.t>=mins),gone:all.filter(c=>c.t<mins).at(-1)};
+}
+function board(c,{mins,ahead,day,word}){
+  const left=c.t-mins,soon=c.live&&left<=1;
+  return'<div class="board'+(ahead?' ahead':'')+'"><div class="k"><span>'+(ahead?word+'第一班':'下一班')+'</span><span'+(c.live?' class="live">即時':c.exact?'>班表時間':'>大約時間')+'</span></div>'
+  +'<div class="big">'+(soon?'快到了':clock(c.t)+'<small>'+(c.t%1440<780?period(c.t):spoken(c.t))+'</small>')+'</div>'
+  +'<p class="to">'+esc(c.label)+'</p>'
+  +'<p>'+(ahead?dayName(day):soon?'請到站牌準備上車':left?'還有 '+minutes(left):'就是現在')+goalText(c)+'</p>'
+  +'<p>'+esc(c.line.no)+' 路線'+(c.exact?'，從這一站開出':c.dep==null?'':'，'+clock(c.dep)+' 從 '+esc(c.line.st[0].name)+' 開出')+'</p></div>';
+}
+const LOST='<span class="t">班表找不到這一站能搭的車，請打 1999 問。</span>';
+// Putting the favourites in order: a list with one job per button, and a way to take back a slip.
+const tidy=mine=>mine.map((f,k)=>'<div class="stop"><strong>'+esc(f.name)+'</strong><span class="jobs">'
+  +(k?button('','data-top="'+k+'" aria-label="把'+esc(f.name)+'移到最上面"','移到最上面'):'')
+  +button('','data-drop="'+k+'" aria-label="移除'+esc(f.name)+'"','移除')+'</span></div>').join('')
+  +(removed?'<p class="note">已移除「'+esc(removed.f.name)+'」。<br>'+button('','data-act="undo"','放回來')+'</p>':'');
+const screens={
+  home(){
+    const {mins,day}=today(),mine=saved();
+    if(!mine.length&&!removed)editing=false;
+    return'<h1 tabindex="-1">桃小巴幾點來？</h1>'
+    +(mine.length||editing?'<h2 id="mine" tabindex="-1" style="margin-top:0">我的站牌</h2>'+(editing?tidy(mine):mine.map(f=>{
+      const x=stopOf(f);
+      return x?button('stop','data-go="stop-'+esc(x.id)+'"','<strong>'+esc(x.name)+'</strong>'+brief(x,mins,day,2)):'<div class="stop lost"><strong>'+esc(f.name)+'</strong>'+LOST+'</div>';
+    }).join(''))+button('all tidy','data-act="tidy"',editing?'整理好了':'整理我的站牌'):'')
+    +button('main first','data-go="near"',icon.pin+'<span>找我附近的站牌<small>看走路幾分鐘、幾點有車</small></span>')
+    +button('main','data-go="find"',icon.find+'<span>打站名找<small>例如：新屋農會、大湳市場</small></span>')
+    +'<a class="btn main" href="./">'+icon.map+'<span>看路線地圖<small>所有路線和公車現在的位置</small></span></a>';
+  },
+  near(){
+    const {mins,day}=today(),top=backBtn+'<h1 tabindex="-1">離您最近的站牌</h1>';
+    if(asking)return top+'<p role="status">正在找您的位置，請等一下。如果手機問您，請按「允許」。</p>';
+    if(!here)return top+'<p role="status">'+'找不到您的位置。'+'</p>'
+      +'<h2>先選一個地方試試看</h2><div class="chips">'+DEMO.map((d,i)=>button('','data-demo="'+i+'"',d[0])).join('')+'</div>'+findBtn;
+    const near=nearest();
+    return top+'<p role="status">'+(hereName?'假設您在「'+hereName+'」。':'')+(near.length?'':'附近 2 公里內沒有桃小巴站牌。')+'</p>'
+      +near.map(({s,m})=>button('stop','data-go="stop-'+esc(s.id)+'"','<strong>'+esc(s.name)+'</strong><span class="walk">走路約 '+walkMin(m)+' 分鐘</span>'+brief(s,mins,day,2,walkMin(m)))).join('')+(near.length?'':findBtn);
+  },
+  find(){
+    return backBtn+'<h1 tabindex="-1">打站名找</h1><label for="q">站名，打一部分就可以</label><input id="q" type="search" autocomplete="off" enterkeyhint="search">'
+    +'<p id="count" role="status">不想打字，可以按鍵盤上的麥克風，用說的。</p><div id="hits"></div>';
+  },
+  stop(id){
+    const s=byId.get(id);if(!s)return screens.home();
+    const mine=isSaved(s);
+    const can=Object.keys(PLACES).filter(p=>D.scheduleDates.some(d=>callsAt(s,d,p).length));
+    if(!can.includes(place))place='';
+    const view=showing(s),{sample,after,ahead,day,mins,word,all,next,gone}=view,last=next.at(-1);
+    const turn=(after||ahead)&&(all.length||nextDay(s,'',place))?button('all','data-act="turn"',ahead?'回到今天的車':'看'+after+'的車'):'';
+    let h=backBtn+'<h1 tabindex="-1">'+esc(s.name)+'</h1>';
+    if(can.length)h+='<p id="where"><strong>您要去哪裡？</strong></p><div class="chips" role="group" aria-labelledby="where">'+['',...can].map(p=>button('','data-place="'+p+'" aria-pressed="'+(p===place)+'"',p||'全部')).join('')+'</div>';
+    if(sample)h+='<p class="note">這裡用 '+dayName(day)+'的班表示範。</p>';
+    if(next.length)h+=board(next[0],view);
+    else{
+      const n=nextDay(s,day,place);
+      h+='<div class="board'+(ahead?' ahead':'')+'"><p class="to">'+(all.length||n?word+'沒有車'+(all.length?'了':''):'班表沒有寫這一站的時間')+'</p>'+(all.length?'<p>最後一班 '+clock(all.at(-1).t)+' 已經開走。</p>':'')+(n?'<p>下一班是 <strong>'+dayWord(n.d,day)+' '+clock(n.c.t)+'</strong>，'+esc(n.c.label)+'。</p>':'')+'</div>';
+    }
+    if(ahead||!next.length)h+=turn; // a way back to today stays right under tomorrow's board
+    if(gone&&!gone.exact&&!gone.live&&mins-gone.t<=LATE)h+='<p class="note">'+clock(gone.t)+' '+esc(gone.label)+' 的車可能剛走，也可能還沒到。</p>';
+    if(next.length>1){
+      const show=everything?next.slice(1):next.slice(1,5);
+      h+='<h2 id="later" tabindex="-1">'+(ahead?word+'其他的車':'今天再來的車')+'</h2><ul>'+show.map(c=>'<li><b>'+clock(c.t)+'</b><span>'+esc(c.label)+goalText(c)+'<br><span class="soft">'+esc(c.line.no)+(c.live?'，即時':c.exact?'，班表時間':'，大約時間')+'</span>'+(c===last?' <span class="tag">'+word+'最後一班</span>':'')+'</span></li>').join('')+'</ul>'
+      +(show.length<next.length-1?'<p>'+word+'最後一班 <strong>'+clock(last.t)+'</strong>，'+esc(last.label)+'。</p>'+button('all','data-act="all"','看'+word+'全部的車'):'');
+    }else if(next.length)h+='<p><span class="tag">這是'+word+'最後一班</span></p>';
+    if(!ahead&&next.length)h+=turn;
+    if(place&&next.length){
+      const {goal,line,i,t}=next[0],{back,unknown}=wayBack(s,goal,day,t+ride(line,line.st.indexOf(goal),day)-ride(line,i,day)+20);
+      h+='<h2>從「'+esc(goal.name)+'」回來</h2>'+(back.length
+        ?'<ul>'+[...back.slice(0,3),...(back.length>3?[back.at(-1)]:[])].map(x=>'<li><b>'+clock(x.t)+'</b><span>'+esc(x.line.no)+(x.on!==goal.name?'，在「'+esc(x.on)+'」上車':'')+(x.off!==s.name?'，在「'+esc(x.off)+'」下車':'')+(x===back.at(-1)?' <span class="tag">最後一班回程</span>':'')+'</span></li>').join('')+'</ul>'
+        :unknown.length?'<p class="note"><strong>'+esc(unknown.join('、'))+' 有回程，但班表沒有寫時間。</strong>出門前請先打 1999 問清楚。</p>'
+        :'<p class="note"><strong>坐這班車去，當天沒有直達的車回來。</strong>出門前請先想好怎麼回家。</p>');
+    }
+    const blind=[...new Set(s.calls.filter(c=>untimed(c.line)).map(c=>c.line.no+' '+label(c.line,c.i)))];
+    if(blind.length&&!place)h+='<p class="note">'+esc(blind.join('、'))+' 的車也停這裡，但班表沒有寫時間，請打 1999 問。</p>';
+    const p=next[0]?next[0].s:s.at[0];
+    return h+'<div class="acts">'+button('','data-act="keep"',icon.star+(mine?'已記住，按一下取消':'記住這個站牌'))
+    +('speechSynthesis' in window?button('','data-act="say"',icon.say+'唸給我聽'):'')
+    +'<a class="btn" target="_blank" rel="noreferrer" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination='+p.lat+','+p.lon+'">'+icon.walk+'帶我走到站牌</a>'
+    +button('','data-act="send"',icon.send+'傳給家人')+(notice?'<p class="note" style="margin:0">'+esc(notice)+'</p>':'')+'</div>'
+    +'<p class="note">「大約時間」是照班表算的，車子可能早到或晚到，請提早 10 分鐘到站牌等車。</p>';
+  }
+};
+// 57 stop names are used in more than one place, so those also say what they are near.
+function whereabouts(s){
+  if(stops.every(x=>x===s||x.name!==s.name))return'';
+  let best,far=Infinity;
+  for(const x of stops){const m=metres(x.at[0],s.at[0]);if(x.name!==s.name&&m<far){best=x;far=m}}
+  return'<span class="walk">在「'+esc(best.name)+'」附近</span>';
+}
+function search(){
+  const typed=$('q').value.trim(),plain=t=>t.replace(/臺/g,'台'),short=[...typed].length<2,{mins,day}=today();
+  const hit=short?[]:stops.filter(s=>plain(s.name).includes(plain(typed))).sort((a,b)=>a.name.length-b.name.length);
+  $('count').textContent=short?'打兩個字就會出現。':!hit.length?'找不到「'+typed+'」。請少打一個字，或換附近的地方試試看。':'找到 '+hit.length+' 個站牌'+(hit.length>8?'，先列 8 個。多打一個字會更準。':'。');
+  $('hits').innerHTML=hit.slice(0,8).map(s=>button('stop','data-go="stop-'+esc(s.id)+'"','<strong>'+esc(s.name)+'</strong>'+whereabouts(s)+brief(s,mins,day,1))).join('');
+}
+
+/* ---------- drawing and taps ---------- */
+let shown='',before='';
+const hash=()=>decodeURIComponent(location.hash.slice(1))||'home';
+const currentStop=()=>hash().startsWith('stop-')?byId.get(hash().slice(5)):undefined;
+function draw(moved=false){
+  const h=hash(),html=h.startsWith('stop-')?screens.stop(h.slice(5)):h==='near'||h==='find'?screens[h]():screens.home();
+  if(!moved&&html===shown)return;
+  const f=document.activeElement?.closest?.('#app button'),was=f&&Object.entries(f.dataset)[0],y=scrollY;
+  app.innerHTML=shown=html;
+  if(moved){scrollTo(0,0);const top=app.querySelector('h1');top.focus({preventScroll:true});document.title=top.textContent+'｜桃小巴';return}
+  scrollTo(0,y);
+  if(was)app.querySelector('[data-'+was[0]+'="'+was[1]+'"]')?.focus({preventScroll:true}); // keep the keyboard where it was
+}
+const tell=text=>{notice=text;draw();$('heard').textContent=text};
+function locate(){
+  here=null;hereName='';asking=!!navigator.geolocation;
+  if(!asking)return;
+  const done=p=>{asking=false;if(p)here={lat:p.coords.latitude,lon:p.coords.longitude};if(hash()==='near'){draw();refreshLive()}};
+  navigator.geolocation.getCurrentPosition(done,()=>done(),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+// Live times for whatever is on the screen: the open stop, the saved stop on the first screen, or the five nearest.
+function refreshLive(){
+  const h=hash(),list=h==='near'?nearest().map(x=>x.s):(h==='home'?saved().map(stopOf):[currentStop()]).filter(Boolean);
+  askLive(list).then(ok=>{if(ok&&hash()===h)draw()});
+}
+const acts={
+  all(){everything=true;draw();$('later').focus({preventScroll:true})},
+  turn(){tomorrow=!tomorrow;everything=false;draw(true)},
+  keep(){
+    const s=currentStop(),mine=isSaved(s);
+    const ok=store.set('stops',mine?saved().filter(f=>stopOf(f)!==s):[...saved(),asSaved(s)]);
+    tell(!ok?'這個瀏覽器不能記住站牌。請關掉無痕模式再試一次。':mine?'已取消。':'記住了。下次打開首頁，就會看到這一站。');
+  },
+  tidy(){editing=!editing;removed=null;draw();$('mine')?.focus({preventScroll:true})},
+  undo(){const a=saved();a.splice(removed.k,0,removed.f);store.set('stops',a);$('heard').textContent='已放回「'+removed.f.name+'」。';removed=null;draw();$('mine').focus({preventScroll:true})},
+  say(){
+    const s=currentStop(),{next,ahead,word}=showing(s);
+    const u=new SpeechSynthesisUtterance(s.name+'。'+(next.slice(0,2).map((c,k)=>(k?'再下一班，':ahead?word+'第一班，':'下一班，')+(c.exact||c.live?'':'大約')+spoken(c.t)+'，'+c.label+'。').join('')||word+'沒有車了。'));
+    u.lang='zh-TW';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);
+  },
+  async send(){
+    // LINE opens links with openExternalBrowser=1 in the phone's own browser, where the saved stop is kept.
+    const s=currentStop(),url=location.href.split(/[?#]/)[0]+'?openExternalBrowser=1#stop-'+s.id,text='「'+s.name+'」桃小巴幾點來：';
+    try{
+      if(navigator.share)await navigator.share({title:'桃小巴',text,url});
+      else{await navigator.clipboard.writeText(text+url);tell('已複製。請到 LINE 貼給家人。')}
+    }catch(e){if(e.name!=='AbortError')tell('沒有傳出去，請再試一次。')}
+  }
+};
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {go,act,demo}=b.dataset;
+  if(go)location.hash=go;
+  else if(act)acts[act]();
+  else if(demo){const d=DEMO[demo];here={lat:d[1],lon:d[2]};hereName=d[0];draw(true)}
+  else if(b.dataset.top){const a=saved();a.unshift(...a.splice(+b.dataset.top,1));store.set('stops',a);removed=null;$('heard').textContent='「'+a[0].name+'」移到最上面了。';draw();$('mine').focus({preventScroll:true})}
+  else if(b.dataset.drop){const a=saved(),k=+b.dataset.drop,[f]=a.splice(k,1);store.set('stops',a);removed={k,f};$('heard').textContent='已移除「'+f.name+'」。';draw();$('mine').focus({preventScroll:true})}
+  else if('place' in b.dataset){place=b.dataset.place;everything=false;draw()}
+});
+app.addEventListener('input',e=>{if(e.target.id==='q')search()});
+addEventListener('hashchange',()=>{
+  const h=hash();
+  notice='';everything=tomorrow=editing=false;removed=null;if(!currentStop())place='';
+  if(h==='near'&&(before==='home'||!here))locate();
+  before=h;draw(true);refreshLive();
+});
+// Large is the default. 'txb.big' is the older two-step setting.
+const size=()=>{
+  const now=store.get('size')||(store.get('big')?'big':'large');
+  document.documentElement.dataset.size=now;
+  for(const b of $('sizes').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.size===now);
+};
+$('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){store.set('size',b.dataset.size);size()}});
+size();
+
+const tick=()=>{if(!document.hidden&&hash()!=='find'){draw();refreshLive()}};
+fetch('./official-transit-data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  D=d;build();
+  const old=byId.get(store.get('stop'));if(old&&!store.get('stops'))store.set('stops',[asSaved(old)]); // the first version kept a single stop
+  const g=new Date(d.generatedAt),started=Date.now();
+  $('src').textContent='班表來源：桃園市公車動態資訊系統，'+(g.getMonth()+1)+' 月 '+g.getDate()+' 日更新。';
+  before=hash();if(before==='near')locate();
+  draw(true);refreshLive();
+  setInterval(tick,30000);
+  addEventListener('storage',e=>{if(e.key==='txb.stops'){draw();refreshLive()}}); // saved or removed on the map page in another tab
+  addEventListener('pageshow',e=>{if(e.persisted){draw();refreshLive()}});
+  // A phone that slept overnight must not show yesterday's buses.
+  addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-started>6*3600000)location.reload();else tick()});
+}).catch(()=>{$('wait').textContent='班表讀不到。請檢查網路，再重新打開一次。'});
+}
+</script>
+</body>
+</html>

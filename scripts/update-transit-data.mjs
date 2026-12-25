@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -126,6 +126,111 @@ async function fetchSchedules(candidates, dates) {
   return schedulesByRoute;
 }
 
+function makeRideTimeQuery(batch) {
+  const selections = batch.map((route, index) =>
+    'e' + index + ':route(xno:' + Number(route.id) + ',lang:"zh"){estimateTimes(first:200){edges{node{id goBack comeTime}}}}'
+  );
+
+  return 'query {' + selections.join(' ') + '}';
+}
+
+function stopIds(route, goBack) {
+  return (route?.stations?.edges || [])
+    .filter(edge => edge.goBack === goBack)
+    .sort((a, b) => a.orderNo - b.orderNo)
+    .map(edge => String(edge.node.id));
+}
+
+// Minutes from the first stop to each stop. Null unless every stop shows a clock time and the times never go back,
+// which means that they all belong to the same bus, one that has not set off yet.
+function rideMinutes(comeTimes) {
+  const minutes = [];
+  let previous;
+
+  for (const comeTime of comeTimes) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(comeTime || '');
+    if (!match) return null;
+    let value = Number(match[1]) * 60 + Number(match[2]);
+    if (previous !== undefined && value < previous - 720) value += 1440; // a trip that runs past midnight
+    if (previous !== undefined && value < previous) return null;
+    minutes.push(value);
+    previous = value;
+  }
+
+  return minutes.map(value => value - minutes[0]);
+}
+
+async function readPreviousSnapshot() {
+  try {
+    return JSON.parse(await readFile(OUTPUT_PATH, 'utf8'));
+  }
+  catch {
+    return {};
+  }
+}
+
+// Official ride time to every stop, as { '<route id>-<goBack>': [minutes after the trip starts, one per stop] }.
+// The official system only shows this for a trip that has not set off, so other routes keep their last known value.
+async function fetchRides(routes, schedulesByRoute, previous) {
+  const rides = {};
+  const previousRoutes = new Map((previous.routes || []).map(route => [String(route.id), route]));
+  let fresh = 0;
+
+  for (const route of routes) {
+    for (const goBack of [1, 2]) {
+      const key = route.id + '-' + goBack;
+      const sameStops = stopIds(route, goBack).join() === stopIds(previousRoutes.get(String(route.id)), goBack).join();
+      if (previous.rides?.[key] && sameStops) rides[key] = previous.rides[key];
+    }
+  }
+
+  for (let start = 0; start < routes.length; start += ROUTE_DETAIL_BATCH_SIZE) {
+    const batch = routes.slice(start, start + ROUTE_DETAIL_BATCH_SIZE);
+    let result;
+    try {
+      result = await graphql(makeRideTimeQuery(batch));
+    }
+    catch (error) {
+      console.warn('Ride times were not refreshed for ' + batch.length + ' routes:', error.message);
+      continue;
+    }
+
+    batch.forEach((route, index) => {
+      const entries = (result['e' + index]?.estimateTimes?.edges || []).map(edge => edge.node);
+      const comeTimes = goBack => {
+        const way = entries.filter(entry => entry.goBack === goBack);
+        const matches = way.length > 1 && way.map(entry => String(entry.id)).join() === stopIds(route, goBack).join();
+        return matches ? way.map(entry => entry.comeTime) : null;
+      };
+      const save = (goBack, minutes) => {
+        rides[route.id + '-' + goBack] = minutes;
+        fresh++;
+      };
+
+      const out = comeTimes(1);
+      const back = comeTimes(2);
+      const outMinutes = out && rideMinutes(out);
+      if (outMinutes) save(1, outMinutes);
+      if (!back) return;
+
+      const backIsTimed = Object.values(schedulesByRoute[String(route.id)] || {})
+        .some(day => day?.edges?.some(edge => edge.node.goBack === 2));
+      if (backIsTimed || !out) {
+        const backMinutes = rideMinutes(back);
+        if (backMinutes) save(2, backMinutes);
+      }
+      else {
+        // No timetable for the way back: the same bus carries straight on, so count from the start of the way out.
+        const wholeTrip = rideMinutes([...out, ...back]);
+        if (wholeTrip) save(2, wholeTrip.slice(out.length));
+      }
+    });
+  }
+
+  console.log('Ride times: ' + fresh + ' route directions refreshed, ' + Object.keys(rides).length + ' known');
+  return rides;
+}
+
 async function main() {
   const candidates = await fetchRouteCatalog();
   if (!candidates.length) throw new Error('The official API returned no 桃小巴 routes.');
@@ -136,6 +241,7 @@ async function main() {
     fetchSchedules(candidates, dates)
   ]);
   const routes = candidates.map(route => routeDetails.get(String(route.id))).filter(Boolean);
+  const rides = await fetchRides(routes, schedulesByRoute, await readPreviousSnapshot());
 
   const snapshot = {
     source: '桃園市公車動態資訊系統',
@@ -143,7 +249,8 @@ async function main() {
     timezone: 'Asia/Taipei',
     scheduleDates: dates,
     routes,
-    schedulesByRoute
+    schedulesByRoute,
+    rides
   };
 
   await writeFile(OUTPUT_PATH, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
