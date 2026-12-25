@@ -5,6 +5,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>桃小巴幾點來</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="桃小巴">
 <style>
 :root{color-scheme:light;--ink:#14231f;--soft:#40524b;--paper:#f7f8f4;--card:#fff;--green:#0f5441;--board:#0b3d30;--lime:#d7f36b;--line:#b4c2b8;--pale:#e7f0e6;--sand:#ffe2a8;font-size:20px}
 :root[data-size=normal]{font-size:16px}
@@ -68,7 +72,8 @@ footer .soft a{color:var(--green);font-weight:700}
 <footer>
 <p>看不懂或等不到車，可以打電話問。</p>
 <a class="btn" href="tel:1999"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l1.5 5-2.5 1.8a12 12 0 0 0 5.2 5.2L16 12.5l5 1.5v4a2 2 0 0 1-2 2A15 15 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>打 1999 市民專線</a>
-<p class="soft" id="src"></p>
+<!-- The day this version of the site was made. Change it here and in index.html whenever either page changes. -->
+<p class="soft">網站更新：<time datetime="2026-12-25">2026年12月25日</time>。班表來源：桃園市公車動態資訊系統。</p>
 <p class="soft">這不是官方網站。班次可能臨時調整，請以<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方公車動態</a>為準。我的站牌只存在這支手機或電腦裡。</p>
 </footer>
 <script>
@@ -449,8 +454,7 @@ const tick=()=>{if(!document.hidden&&hash()!=='find'){draw();refreshLive()}};
 fetch('./official-transit-data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   D=d;build();
   const old=byId.get(store.get('stop'));if(old&&!store.get('stops'))store.set('stops',[asSaved(old)]); // the first version kept a single stop
-  const g=new Date(d.generatedAt),started=Date.now();
-  $('src').textContent='班表來源：桃園市公車動態資訊系統，'+(g.getMonth()+1)+' 月 '+g.getDate()+' 日更新。';
+  const started=Date.now();
   before=hash();if(before==='near')locate();
   draw(true);refreshLive();
   setInterval(tick,30000);

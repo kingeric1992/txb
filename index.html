@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f8f4">
 <title>桃小巴地圖｜路線・站點・時刻表</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="桃小巴地圖">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{--ink:#172c29;--muted:#697a74;--paper:#f7f8f4;--panel:#fff;--green:#176b55;--lime:#d7f36b;--line:#e4e9e2;--shadow:0 12px 36px #173b2b12}
@@ -63,10 +67,22 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
 .stop-direction-label{font-size:10px;font-weight:750;color:#6252ad}
 .eta-badge.is-scheduled{background:#f6b338}
 .eta-badge.is-ended{background:#777}
-@media(max-width:480px){.stop-table{min-width:360px}}
+/* On a phone long stop names wrap and the plate number moves under the time, so the time is always on screen. */
+.stop-bus.is-inline{display:none}
+@media(max-width:480px){
+  .stop-table{min-width:0;font-size:12px}
+  .stop-table th{padding:7px 4px}.stop-table td{padding:5px 4px}
+  .stop-table th:nth-child(5),.stop-table td:nth-child(5){display:none}
+  .stop-table th:nth-child(4),.stop-table td:nth-child(4){width:1%}
+  .stop-table tbody tr td:nth-child(4){border-radius:0 8px 8px 0}
+  .stop-table .stop-name{white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+  .stop-name-row{display:flex;align-items:center}.stop-name-row .fav-btn{flex:none}
+  .eta-badge{font-size:14px}
+  .stop-bus.is-inline{display:block;margin-top:3px}
+}
 /* Search marker: large words and touch targets so older riders can read and tap them. */
-.pick-control{display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 60px)}
-.pick-control button{min-height:48px;padding:8px 16px;border:2px solid var(--green);border-radius:12px;background:var(--green);color:#fff;font-size:18px;font-weight:700;box-shadow:0 2px 8px #122e2b40}
+.pick-control{display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 60px)}
+.pick-control button{min-height:36px;padding:4px 10px;border:2px solid var(--green);border-radius:9px;background:var(--green);color:#fff;font-size:15px;font-weight:700;box-shadow:0 2px 8px #122e2b40}
 .pick-control button.is-plain{background:#fff;color:var(--green)}
 .pick-control button:focus-visible{outline:3px solid #1746a2;outline-offset:2px}
 .pick-control [hidden]{display:none}
@@ -131,7 +147,7 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
 </main>
 <div id="favToast" class="fav-toast" role="status"></div>
 <footer class="footer">
-  <div><strong>桃小巴地圖</strong><p id="dataDate"></p><p>這不是官方網站。班次可能臨時調整，請以<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方公車動態</a>為準，或打 <a href="tel:1999">1999</a> 問。</p><p>「我的站牌」只存在這支手機或電腦裡。</p></div>
+  <div><strong>桃小巴地圖</strong><!-- The day this version of the site was made. Change it here and in stop.html whenever either page changes. --><p>網站更新：<time datetime="2026-12-25">2026年12月25日</time></p><p>這不是官方網站。班次可能臨時調整，請以<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方公車動態</a>為準，或打 <a href="tel:1999">1999</a> 問。</p><p>「我的站牌」只存在這支手機或電腦裡。</p></div>
   <div><strong>資料來源</strong><p>路線、站牌、班表、即時公車：<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">桃園市公車動態資訊系統</a></p><p>開放資料：<a href="https://opendata.tycg.gov.tw/datalist/6d80b18f-94fd-4811-bac2-a48d72395328" target="_blank" rel="noreferrer">官方路線資料集</a>、<a href="https://opendata.tycg.gov.tw/datalist/ec47dbd5-9ed8-4c8d-8ce1-ccb63b1b72e6" target="_blank" rel="noreferrer">門牌位置坐標資料</a></p><p>地圖與地名搜尋：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p></div>
 </footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -297,7 +313,7 @@ function setPickingLocation(active) {
   pickingLocation = active;
   map.getContainer().classList.toggle('picking-location', active);
   if (active) map.closePopup();
-  pickButton.textContent = active ? '取消' : nearbyCenter ? '重放標記' : '在地圖上放標記';
+  pickButton.textContent = active ? '取消' : nearbyCenter ? '重放標記' : '標記搜尋位置';
   pickButton.classList.toggle('is-plain', active);
   removePinButton.hidden = active || !nearbyCenter;
   pickHint.hidden = !active;
@@ -1579,8 +1595,6 @@ function startLiveLoad() {
     installRoutes(nextRoutes);
     if (officialTransitSnapshot) {
       const dates = officialTransitSnapshot.scheduleDates || [];
-      const updated = new Date(officialTransitSnapshot.generatedAt);
-      if (!Number.isNaN(updated.getTime())) document.getElementById('dataDate').textContent = '班表更新：' + updated.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric' });
       const coverage = dates.length ? '；班表涵蓋 ' + dates[0] + ' 至 ' + dates[dates.length - 1] : '';
       dataSourceStatus.textContent = '已載入每日同步的 ' + routes.length + ' 條官方路線' + coverage + '；公車位置與到站預估仍即時更新。';
     }
@@ -1934,7 +1948,7 @@ function draw(options = {}) {
 function updateNearbyStatus() {
   const status = document.getElementById('nearbyStatus');
   if (!nearbyCenter) {
-    status.textContent = '可搜尋地點、使用裝置定位，或在地圖上放標記，再顯示官方線型在指定範圍內的路線。';
+    status.textContent = '可搜尋地點、使用裝置定位，或按地圖上的「標記搜尋位置」，再顯示官方線型在指定範圍內的路線。';
     return;
   }
   const radius = Number(document.getElementById('radius').value), nearby = routes.filter(r => enabled.has(routeKey(r)) && routePaths(r).length && routeDistance(r, nearbyCenter) <= radius), manualOutsideCount = routes.filter(r => enabled.has(routeKey(r)) && manualNearbyRouteOverrides.has(routeKey(r)) && routePaths(r).length && routeDistance(r, nearbyCenter) > radius).length, accuracyText = nearbyAccuracy ? '；裝置回報定位誤差約 ±' + (nearbyAccuracy >= 1000 ? (nearbyAccuracy / 1000).toFixed(1) + ' 公里' : Math.round(nearbyAccuracy) + ' 公尺') : '';
@@ -2013,7 +2027,7 @@ function renderDetails() {
     const busLabel = busAtThisStop ? escapeHtml(busAnchor.estimate.eta.busId) : '—';
     const directionLabel = directionCode === 1 ? '去程' : directionCode === 2 ? '返程' : '—';
     const busTitle = busAtThisStop ? '此車牌只標示於目前最近的預估站點' : '';
-    return '<tr><td>' + stopNumber + '</td><td class="stop-direction-label">' + directionLabel + '</td><td class="stop-name">' + favoriteButton(stop) + escapeHtml(stop.name) + '</td><td><span class="eta-badge ' + eta.tone + '" title="' + (eta.title || '') + '">' + escapeHtml(eta.label) + '</span></td><td><span class="stop-bus ' + (busAtThisStop ? '' : 'is-empty') + '" title="' + busTitle + '">' + busLabel + '</span></td></tr>';
+    return '<tr><td>' + stopNumber + '</td><td class="stop-direction-label">' + directionLabel + '</td><td class="stop-name"><div class="stop-name-row">' + favoriteButton(stop) + '<span>' + escapeHtml(stop.name) + '</span></div></td><td><span class="eta-badge ' + eta.tone + '" title="' + (eta.title || '') + '">' + escapeHtml(eta.label) + '</span>' + (busAtThisStop ? '<span class="stop-bus is-inline" title="' + busTitle + '">' + busLabel + '</span>' : '') + '</td><td><span class="stop-bus ' + (busAtThisStop ? '' : 'is-empty') + '" title="' + busTitle + '">' + busLabel + '</span></td></tr>';
   }).join('');
   document.getElementById('stops').innerHTML = displayStops.length
     ? '<div class="stop-table-wrap"><table class="stop-table"><thead><tr><th>站序</th><th>方向</th><th>站名</th><th>預估到站</th><th>車牌號碼</th></tr></thead><tbody>' + stopRows + '</tbody></table></div>'
@@ -2123,7 +2137,7 @@ addressDistrictSelect.addEventListener('change', () => scheduleAddressPreview(tr
 document.getElementById('nearMe').addEventListener('click', useCurrentPosition);
 document.getElementById('nearbyRoutes').addEventListener('click', () => {
   if (!nearbyCenter) {
-    document.getElementById('nearbyStatus').textContent = '請先搜尋地點、使用我的位置，或在地圖上放標記。';
+    document.getElementById('nearbyStatus').textContent = '請先搜尋地點、使用我的位置，或按地圖上的「標記搜尋位置」。';
     return;
   }
   nearbyOnly = true;
