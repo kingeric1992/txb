@@ -66,14 +66,15 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
 @media(max-width:480px){.stop-table{min-width:360px}}
 /* Search marker: large words and touch targets so older riders can read and tap them. */
 .pick-control{display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 60px)}
-.pick-control button,.pick-popup button{min-height:48px;padding:8px 16px;border:2px solid var(--green);border-radius:12px;background:var(--green);color:#fff;font-size:18px;font-weight:700;box-shadow:0 2px 8px #122e2b40}
+.pick-control button{min-height:48px;padding:8px 16px;border:2px solid var(--green);border-radius:12px;background:var(--green);color:#fff;font-size:18px;font-weight:700;box-shadow:0 2px 8px #122e2b40}
 .pick-control button.is-plain{background:#fff;color:var(--green)}
-.pick-control button:focus-visible,.pick-popup button:focus-visible{outline:3px solid #1746a2;outline-offset:2px}
+.pick-control button:focus-visible{outline:3px solid #1746a2;outline-offset:2px}
 .pick-control [hidden]{display:none}
 .pick-hint{flex:1 0 100%;margin:0;padding:10px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:18px;font-weight:700;line-height:1.4}
 #map.picking-location{cursor:crosshair}
 #map.picking-location .leaflet-interactive{pointer-events:none!important}
-.pick-popup{font-size:18px;line-height:1.4;text-align:center}.pick-popup strong{display:block;margin-bottom:10px}
+.stop-popup{font-size:18px;line-height:1.5}.stop-popup-name{display:flex;align-items:center;gap:6px;padding-right:14px;font-size:22px;font-weight:800;line-height:1.3}
+.leaflet-tooltip.stop-tooltip{font-size:16px}.stop-tooltip strong{font-size:18px}
 .search-pin{background:transparent;border:0}.search-pin svg{display:block;filter:drop-shadow(0 2px 3px #122e2b80)}
 .leaflet-tooltip.search-pin-label{padding:7px 12px;border:2px solid #1746a2;border-radius:12px;color:var(--ink);font-size:18px;line-height:1.35;text-align:center;box-shadow:0 3px 12px #173b2b33}
 .leaflet-tooltip.search-pin-label.leaflet-tooltip-top:before{border-top-color:#1746a2}
@@ -124,7 +125,7 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
   <section class="detail-card">
     <div class="detail-title"><div><h2>沿線站點</h2><div class="sub" id="stopSubtitle">路線選擇後顯示站點摘要</div></div><span class="pill">站點資訊</span></div>
     <div class="stops" id="stops"></div>
-    <div class="callout">紅色「即將到站」來自官方即時預估；橘色「約」依官方發車班表與路線距離估算（平均速度 18 km/h、每站約停靠 30 秒），非官方逐站預報。「暫無預估」表示官方沒有回傳即時 ETA，且無法用可用班表推估；沒有後續班次時顯示「末班離站」。</div>
+    <div class="callout">紅色「即將到站」、黃色「幾分」和今天的綠色時間都來自官方系統。黃色「約」是依官方班表推算的時間，寧可抓早一點，請提早到站等車。「當天沒有車」表示這條路線那天不開；「查無班表」表示官方沒有提供那天的班次，可能還沒公告。</div>
   </section>
 </div>
 </main>
@@ -331,20 +332,9 @@ function removeSearchMarker() {
   document.getElementById('allRoutes').click();
 }
 
-function askToPlaceMarker(latlng) {
-  const content = L.DomUtil.create('div', 'pick-popup'), button = document.createElement('button');
-  content.innerHTML = '<strong>要從這裡找附近路線嗎？</strong>';
-  button.type = 'button';
-  button.textContent = '把標記放在這裡';
-  button.addEventListener('click', () => placeSearchMarker(latlng));
-  content.appendChild(button);
-  L.popup({ minWidth: 220 }).setLatLng(latlng).setContent(content).openOn(map);
-}
-
-// A plain tap only asks, so a stray tap never discards the route being read.
 map.on('click', event => {
   if (pickingLocation) placeSearchMarker(event.latlng);
-  else if (routes.length) askToPlaceMarker(event.latlng);
+  else openStopNear(event.latlng, coarsePointer.matches ? 24 : 8);
 });
 
 function searchMarkerLabel() {
@@ -964,7 +954,9 @@ function renderOfficialSchedule(route, date, response) {
   const edges = payload && Array.isArray(payload.edges) ? payload.edges : [];
 
   if (!edges.length) {
-    container.innerHTML = '<div class="callout" style="margin:0">官方系統沒有提供 ' + escapeHtml(date) + ' 的班次，可能為非營運日或尚未公告。</div>';
+    container.innerHTML = '<div class="callout" style="margin:0">' + (serviceDateIsAnnounced(date)
+      ? '這條路線 ' + escapeHtml(date) + ' 沒有車。'
+      : '官方系統沒有提供 ' + escapeHtml(date) + ' 的班次，可能還沒公告。') + '</div>';
     return;
   }
 
@@ -1161,11 +1153,12 @@ function countdownLabel(estimate) {
   const minutes = Number(estimate.eta.etaTime);
   const elapsedMinutes = Math.floor((Date.now() - estimate.fetchedAt) / 60_000);
   const remainingMinutes = Math.max(0, minutes - elapsedMinutes);
-  return 'T−' + remainingMinutes + ' 分' + (remainingMinutes === 0 ? '（進站中）' : '');
+  return remainingMinutes === 0 ? '進站中' : remainingMinutes + ' 分鐘後到';
 }
 
-const estimatedAverageSpeedKmh = 18;
-const estimatedStopDwellMinutes = 0.5;
+// Used only where the official ride time is missing. Faster than 9 in 10 routes, so it errs early. stop.html uses the same speed.
+const estimatedSpeedKmh = 40;
+const estimatedRoadDetour = 1.15;
 
 function scheduleDateTime(date, time) {
   const match = String(time || '').match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
@@ -1210,60 +1203,72 @@ function scheduledDepartureTimes(payload, date, directionCode) {
   return departures.sort((a, b) => a - b);
 }
 
-function directionTimingModel(route, directionCode, directionStops) {
-  if (!directionStops.length) return null;
-  const directionName = directionCode === 1 ? '去程' : '返程';
-  const pathIndex = (route.pathDirections || []).indexOf(directionName);
-  const path = routePaths(route)[pathIndex >= 0 ? pathIndex : directionCode - 1];
-  const progressByStop = new Map();
-  let startProgress = 0, endProgress = 0, span = 0;
+// True when the official system lists buses for this date on at least one route. It lists none at all for dates it has not announced yet.
+function serviceDateIsAnnounced(date) {
+  return Object.values(officialTransitSnapshot?.schedulesByRoute || {}).some(schedules => schedules?.[date]?.edges?.length);
+}
 
-  if (Array.isArray(path) && path.length >= 2 && directionStops.every(stop => Number.isFinite(stop.lat) && Number.isFinite(stop.lon))) {
-    const progress = directionStops.map(stop => distanceAlongRoutePath(path, [stop.lat, stop.lon]));
-    startProgress = progress[0];
-    endProgress = progress[progress.length - 1];
-    span = Math.abs(endProgress - startProgress);
-    if (span > 0) directionStops.forEach((stop, index) => {
-      progressByStop.set(stop, Math.max(0, Math.min(1, (progress[index] - startProgress) / (endProgress - startProgress))));
-    });
+function directionHasTimetable(route, directionCode) {
+  return Object.values(officialTransitSnapshot?.schedulesByRoute?.[routeKey(route)] || {})
+    .some(schedule => schedule?.edges?.some(edge => Number(edge.node?.goBack) === directionCode));
+}
+
+// Minutes from the start of the trip to each stop, saved every night from the official system.
+function officialRideMinutes(route, directionCode, stopCount) {
+  const rides = officialTransitSnapshot?.rides?.[routeKey(route) + '-' + directionCode];
+  return Array.isArray(rides) && rides.length === stopCount ? rides : null;
+}
+
+function estimatedRideMinutes(directionStops, departures, returnDepartures) {
+  if (!directionStops.every(stop => Number.isFinite(stop.lat) && Number.isFinite(stop.lon))) return null;
+  const distances = [0];
+  for (let i = 1; i < directionStops.length; i++) {
+    const previous = directionStops[i - 1], stop = directionStops[i];
+    distances.push(distances[i - 1] + distanceKm([previous.lat, previous.lon], [stop.lat, stop.lon]));
   }
+  const totalDistance = distances[distances.length - 1];
+  if (!totalDistance) return null;
 
-  if (!span && directionStops.length > 1 && directionStops.every(stop => Number.isFinite(stop.lat) && Number.isFinite(stop.lon))) {
-    const projected = directionStops.map(stop => projectRoutePoint([stop.lat, stop.lon]));
-    const cumulative = [0];
-    for (let i = 1; i < projected.length; i++) cumulative.push(cumulative[i - 1] + Math.hypot(projected[i].x - projected[i - 1].x, projected[i].y - projected[i - 1].y));
-    span = cumulative[cumulative.length - 1];
-    if (span > 0) directionStops.forEach((stop, index) => progressByStop.set(stop, cumulative[index] / span));
+  let totalMinutes = totalDistance * estimatedRoadDetour / estimatedSpeedKmh * 60;
+  // Where one bus shuttles back and forth, the ride cannot take longer than the gap before the return trip.
+  const trips = [...departures.map(time => ({ time, outward: true })), ...returnDepartures.map(time => ({ time, outward: false }))]
+    .sort((a, b) => a.time - b.time);
+  if (departures.length > 1 && returnDepartures.length && trips.every((trip, i) => !i || trip.outward !== trips[i - 1].outward)) {
+    const gap = Math.min(...trips.slice(0, -1).flatMap((trip, i) => trip.outward ? [(trips[i + 1].time - trip.time) / 60_000] : []));
+    if (gap >= 10) totalMinutes = Math.min(totalMinutes, gap * 0.9);
   }
-
-  if (!(span > 0)) return null;
-  const dwell = Math.max(0, directionStops.length - 1) * estimatedStopDwellMinutes;
-  const durationMinutes = Math.max(1, span / 1000 / estimatedAverageSpeedKmh * 60 + dwell);
-  return { durationMinutes, progressByStop };
+  return distances.map(distance => totalMinutes * distance / totalDistance);
 }
 
 function scheduledStopEstimate(route, stop, directionStops, date, scheduleState, now) {
   if (!scheduleState.ready) return { state: 'unknown' };
   const payload = scheduleState.payload;
-  const edges = payload && Array.isArray(payload.edges) ? payload.edges : [];
-  if (!edges.length) return { state: 'ended' };
+  if (!payload?.edges?.length) return { state: serviceDateIsAnnounced(date) ? 'no-service' : 'no-timetable' };
 
   const directionCode = Number(stop.direction);
   if (directionCode !== 1 && directionCode !== 2) return { state: 'unknown' };
-  const departures = scheduledDepartureTimes(payload, date, directionCode);
-  if (!departures.length) return { state: 'ended' };
+  const officialRides = officialRideMinutes(route, directionCode, directionStops.length);
+  let departures = scheduledDepartureTimes(payload, date, directionCode);
+  if (!departures.length) {
+    if (directionHasTimetable(route, directionCode)) return { state: 'no-service' };
+    // T221, T518 and T803 list no times for the way back because the same bus carries straight on.
+    // Their ride times for the way back count from the start of the way out.
+    if (directionCode === 2 && officialRides) departures = scheduledDepartureTimes(payload, date, 1);
+    if (!departures.length) return { state: 'no-timetable' };
+  }
 
-  const model = directionTimingModel(route, directionCode, directionStops);
-  if (!model) return departures.some(departure => departure >= now) ? { state: 'unknown' } : { state: 'ended' };
-  const progress = model.progressByStop.get(stop);
-  if (!Number.isFinite(progress)) return { state: 'unknown' };
-  const arrivalOffset = model.durationMinutes * progress * 60_000;
-  const candidates = departures.map(departureTime => ({
+  const rides = officialRides || estimatedRideMinutes(directionStops, departures, scheduledDepartureTimes(payload, date, 3 - directionCode));
+  if (!rides) return departures.some(departure => departure >= now) ? { state: 'unknown' } : { state: 'ended' };
+  const rideMinutes = rides[directionStops.indexOf(stop)];
+  const departureTime = departures.find(departure => departure + rideMinutes * 60_000 >= now - 30_000);
+  if (departureTime === undefined) return { state: 'ended' };
+  return {
+    state: 'estimated',
     departureTime,
-    arrivalTime: departureTime + arrivalOffset
-  })).filter(candidate => candidate.arrivalTime >= now - 30_000).sort((a, b) => a.arrivalTime - b.arrivalTime);
-
-  return candidates.length ? { state: 'estimated', ...candidates[0], isTerminal: progress < 0.01 } : { state: 'ended' };
+    arrivalTime: departureTime + rideMinutes * 60_000,
+    isTerminal: rideMinutes === 0,
+    usesOfficialRide: Boolean(officialRides)
+  };
 }
 
 function formatClockTime(timestamp) {
@@ -1281,18 +1286,25 @@ function stopEtaDisplay(estimate, isTerminal, scheduledEstimate, now = Date.now(
     return { label: remainingMinutes + ' 分', tone: '' };
   }
 
-  if (/^\d{1,2}:\d{2}$/.test(officialTime || '')) return { label: officialTime, tone: 'is-time' };
+  if (/^\d{1,2}:\d{2}$/.test(officialTime || '')) return { label: officialTime, tone: 'is-time', title: '官方系統提供的時間' };
+  if (officialTime === '今日未營運') return { label: '當天沒有車', tone: 'is-ended' };
   // Nothing on the way and no later time: a bus that has already set off has passed this stop.
   if (officialTime === '' && scheduledEstimate.departureTime < now) return { label: '末班離站', tone: 'is-ended' };
 
   if (scheduledEstimate.state === 'estimated') {
-    if (isTerminal || scheduledEstimate.isTerminal) return { label: formatClockTime(scheduledEstimate.arrivalTime), tone: 'is-time' };
+    if (scheduledEstimate.isTerminal) return { label: formatClockTime(scheduledEstimate.departureTime), tone: 'is-time', title: '官方班表的發車時間' };
+    const title = scheduledEstimate.usesOfficialRide ? '依官方班表與官方行車時間推算' : '官方沒有提供行車時間，依班表與距離推算';
     if (localDateValue(new Date(scheduledEstimate.arrivalTime)) !== localDateValue(new Date(now))) {
-      return { label: '約 ' + formatClockTime(scheduledEstimate.arrivalTime), tone: 'is-scheduled' };
+      // Rounded down to 5 minutes, but never before the bus sets off, so the rider is early rather than late.
+      const fiveMinutes = 5 * 60_000;
+      const arrivalTime = Math.max(scheduledEstimate.departureTime, Math.floor(scheduledEstimate.arrivalTime / fiveMinutes) * fiveMinutes);
+      return { label: '約 ' + formatClockTime(arrivalTime), tone: 'is-scheduled', title };
     }
-    const remainingMinutes = Math.max(1, Math.ceil((scheduledEstimate.arrivalTime - now) / 60_000));
-    return { label: '約 ' + remainingMinutes + ' 分', tone: 'is-scheduled' };
+    const remainingMinutes = Math.max(1, Math.floor((scheduledEstimate.arrivalTime - now) / 60_000));
+    return { label: '約 ' + remainingMinutes + ' 分', tone: 'is-scheduled', title };
   }
+  if (scheduledEstimate.state === 'no-service') return { label: '當天沒有車', tone: 'is-ended' };
+  if (scheduledEstimate.state === 'no-timetable') return { label: '查無班表', tone: 'is-unavailable' };
   if (scheduledEstimate.state === 'ended') return { label: '末班離站', tone: 'is-ended' };
   return { label: '暫無預估', tone: 'is-unavailable' };
 }
@@ -1329,8 +1341,8 @@ function vehicleTooltip(vehicle, queriedAt) {
     '<br>位置資料最近查詢 ' + queriedAt;
 }
 
-function stopTooltip(stop) {
-  const rows = [...stop.routes.values()]
+function stopEstimateRows(stop) {
+  return [...stop.routes.values()]
     .sort((a, b) => a.route.no.localeCompare(b.route.no, 'zh-Hant', { numeric: true }))
     .map(({ route, station }) => {
       const estimate = getStopEstimate(route, station);
@@ -1338,7 +1350,10 @@ function stopTooltip(stop) {
       const direction = Number(station.direction) === 1 ? '去程' : Number(station.direction) === 2 ? '返程' : '';
       return escapeHtml(route.no) + (direction ? ' · ' + direction : '') + ' · ' + escapeHtml(countdownLabel(estimate));
     }).filter(Boolean);
+}
 
+function stopTooltip(stop) {
+  const rows = stopEstimateRows(stop);
   return '<strong>' + escapeHtml(stop.name) + '</strong>' + (rows.length ? '<br>' + rows.join('<br>') : '');
 }
 
@@ -1346,6 +1361,45 @@ function refreshVisibleStopTooltips() {
   for (const [marker, stop] of visibleStopMarkers) {
     marker.setTooltipContent(stopTooltip(stop));
   }
+  refreshStopPopup();
+}
+
+// Tapping a stop shows its name in large text. The dots are small, so a tap close to one counts.
+const coarsePointer = window.matchMedia('(pointer: coarse)');
+const stopPopup = L.popup({ minWidth: 200, maxWidth: 300, maxHeight: 240, autoPanPaddingTopLeft: [10, 70] });
+let stopInPopup = null;
+
+function stopPopupContent(stop) {
+  const { station } = [...stop.routes.values()][0], estimates = stopEstimateRows(stop);
+  return '<div class="stop-popup"><div class="stop-popup-name">' + favoriteButton({ id: station.id, name: stop.name, lat: stop.lat, lon: stop.lon }) + '<span>' + escapeHtml(stop.name) + '</span></div>' + estimates.join('<br>') + '</div>';
+}
+
+function openStopPopup(marker, stop) {
+  marker.closeTooltip();
+  stopInPopup = stop;
+  stopPopup.setLatLng(marker.getLatLng()).setContent(stopPopupContent(stop)).openOn(map);
+}
+
+// Keep the minutes in an open popup as fresh as those on the map.
+function refreshStopPopup() {
+  if (!stopInPopup || !stopPopup.isOpen()) return;
+  const current = [...visibleStopMarkers.values()].find(stop => stop.name === stopInPopup.name && stop.lat === stopInPopup.lat && stop.lon === stopInPopup.lon);
+  if (current) stopPopup.setContent(stopPopupContent(current));
+}
+
+function openStopNear(latlng, maxPixels) {
+  if (!map.hasLayer(stopLayer)) return false;
+  const tapped = map.latLngToContainerPoint(latlng);
+  let nearest = null, nearestPixels = maxPixels;
+  for (const [marker, stop] of visibleStopMarkers) {
+    const pixels = tapped.distanceTo(map.latLngToContainerPoint(marker.getLatLng()));
+    if (pixels <= nearestPixels) {
+      nearest = [marker, stop];
+      nearestPixels = pixels;
+    }
+  }
+  if (nearest) openStopPopup(...nearest);
+  return Boolean(nearest);
 }
 
 function renderLiveVehicles(vehicles, queriedAt) {
@@ -1755,6 +1809,7 @@ function addVisibleStopMarkers(visibleRoutes) {
     }).addTo(stopLayer).bindTooltip(stopTooltip(stop), {
       direction: 'top', opacity: .98, className: 'stop-tooltip'
     });
+    marker.on('click', () => openStopPopup(marker, stop));
     visibleStopMarkers.set(marker, stop);
   }
 }
@@ -1845,6 +1900,8 @@ function draw(options = {}) {
       line.on('mousemove', updateTooltip);
       line.on('click', event => {
         L.DomEvent.stopPropagation(event);
+        // Stops sit on the lines, so a finger aiming for a stop often lands on the line beside it.
+        if (coarsePointer.matches && openStopNear(event.latlng, 14)) return;
         pickRoute(key);
       });
     });
@@ -1918,7 +1975,7 @@ function renderDetails() {
   const selectedStops = selected.stations || [];
   document.getElementById('detailRoute').textContent = selected.no + '｜' + selected.origin + '－' + selected.dest;
   document.getElementById('detailSub').textContent = (selected.routeGroup || '桃園市公車') + ' · ' + (selected.description || selected.name) + ' · 官方路線資料';
-  document.getElementById('stopSubtitle').textContent = (selected.stations ? '官方站序 · ' + selectedStops.length + ' 個站點 · 即時 ETA 優先，班表距離推估補足' : '官方資料 · ' + (selected.stops || []).length + ' 個站點');
+  document.getElementById('stopSubtitle').textContent = (selected.stations ? '官方站序 · ' + selectedStops.length + ' 個站點 · 即時時間優先，其餘依班表推算' : '官方資料 · ' + (selected.stops || []).length + ' 個站點');
   document.getElementById('officialScheduleLink').href = 'https://ebus.tycg.gov.tw/ebus/driving-map/' + encodeURIComponent(selected.id);
   loadOfficialSchedule(selected);
   const displayStops = selected.stations ? selectedStops : (selected.stops || []).map(name => ({
@@ -1956,7 +2013,7 @@ function renderDetails() {
     const busLabel = busAtThisStop ? escapeHtml(busAnchor.estimate.eta.busId) : '—';
     const directionLabel = directionCode === 1 ? '去程' : directionCode === 2 ? '返程' : '—';
     const busTitle = busAtThisStop ? '此車牌只標示於目前最近的預估站點' : '';
-    return '<tr><td>' + stopNumber + '</td><td class="stop-direction-label">' + directionLabel + '</td><td class="stop-name">' + favoriteButton(stop) + escapeHtml(stop.name) + '</td><td><span class="eta-badge ' + eta.tone + '" title="' + (eta.tone === 'is-scheduled' || eta.tone === 'is-time' ? '依官方班表發車時間及官方路線距離推估' : '') + '">' + escapeHtml(eta.label) + '</span></td><td><span class="stop-bus ' + (busAtThisStop ? '' : 'is-empty') + '" title="' + busTitle + '">' + busLabel + '</span></td></tr>';
+    return '<tr><td>' + stopNumber + '</td><td class="stop-direction-label">' + directionLabel + '</td><td class="stop-name">' + favoriteButton(stop) + escapeHtml(stop.name) + '</td><td><span class="eta-badge ' + eta.tone + '" title="' + (eta.title || '') + '">' + escapeHtml(eta.label) + '</span></td><td><span class="stop-bus ' + (busAtThisStop ? '' : 'is-empty') + '" title="' + busTitle + '">' + busLabel + '</span></td></tr>';
   }).join('');
   document.getElementById('stops').innerHTML = displayStops.length
     ? '<div class="stop-table-wrap"><table class="stop-table"><thead><tr><th>站序</th><th>方向</th><th>站名</th><th>預估到站</th><th>車牌號碼</th></tr></thead><tbody>' + stopRows + '</tbody></table></div>'
