@@ -36,7 +36,7 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
 .footer{padding:24px clamp(16px,4vw,56px);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:18px;color:var(--muted);font-size:11px}.footer a{color:var(--green)}
 .empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.hero-stats{display:none}.workspace{grid-template-columns:1fr}.sidebar{min-height:unset}.route-list{max-height:300px}.map-panel{min-height:520px}#map{height:390px;min-height:350px}.details{grid-template-columns:1fr}.toplinks a:not(.official){display:none}}
-@media(max-width:480px){.topbar{height:60px}.brand{font-size:17px}.hero{padding-top:25px}.map-head{padding:14px}.map-actions #allRoutes{display:none}.time-grid{grid-template-columns:repeat(3,1fr)}.footer{flex-direction:column}.detail-card{padding:15px}}
+@media(max-width:480px){.topbar{height:60px}.brand{font-size:17px}.hero{padding-top:25px}.map-head{padding:14px}.time-grid{grid-template-columns:repeat(3,1fr)}.footer{flex-direction:column}.detail-card{padding:15px}}
  .nearby-tools .district-select{flex:0 0 auto;min-width:132px}
 @media(max-width:480px){.nearby-tools .district-select,.nearby-tools #locationQuery{flex:1 1 100%;width:100%}}
 /* Arrival estimates follow the compact, colored stop-board layout in the reference. */
@@ -86,6 +86,7 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
 .pick-control button.is-plain{background:#fff;color:var(--green)}
 .pick-control button:focus-visible{outline:3px solid #1746a2;outline-offset:2px}
 .pick-control [hidden]{display:none}
+.picked-route{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 14px;min-height:52px;padding:10px 16px;background:var(--green);color:#fff;font-size:17px;line-height:1.35;text-decoration:none}.picked-route[hidden]{display:none}.picked-route strong{font-size:18px}.picked-route:focus-visible{outline:4px solid #e08a00;outline-offset:-4px}
 .pick-hint{flex:1 0 100%;margin:0;padding:10px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:18px;font-weight:700;line-height:1.4}
 #map.picking-location{cursor:crosshair}
 #map.picking-location .leaflet-interactive{pointer-events:none!important}
@@ -125,9 +126,10 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
     <div class="route-list" id="routeList"></div>
   </aside>
   <section class="map-panel">
-    <div class="map-head"><div><strong>桃園市・桃小巴路線地圖</strong><small>路線與站序由官方公車動態資訊系統載入；勾選可同時顯示多條路線</small><small id="shareStatus" class="share-status" aria-live="polite"></small></div><div class="map-actions"><label class="live-toggle" for="liveVehicleToggle"><span>即時公車</span><input id="liveVehicleToggle" type="checkbox" role="switch" aria-label="查詢並顯示即時公車位置"><span class="live-switch" aria-hidden="true"></span><span class="live-toggle-state" id="liveVehicleToggleState" aria-live="polite">關閉</span></label><button class="mini-btn" id="allRoutes">顯示全覽</button><button class="mini-btn" id="clearRoutes">全部隱藏</button><button class="mini-btn" id="shareRoutes">分享勾選路線</button><a class="mini-btn" href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方地圖 ↗</a></div></div>
+    <div class="map-head"><div><strong>桃園市・桃小巴路線地圖</strong><small>路線與站序由官方公車動態資訊系統載入；勾選可同時顯示多條路線</small><small id="shareStatus" class="share-status" aria-live="polite"></small></div><div class="map-actions"><label class="live-toggle" for="liveVehicleToggle"><span>即時公車</span><input id="liveVehicleToggle" type="checkbox" role="switch" aria-label="查詢並顯示即時公車位置"><span class="live-switch" aria-hidden="true"></span><span class="live-toggle-state" id="liveVehicleToggleState" aria-live="polite">關閉</span></label><button class="mini-btn" id="allRoutes">全部顯示</button><button class="mini-btn" id="clearRoutes">全部隱藏</button><button class="mini-btn" id="shareRoutes">分享勾選路線</button><a class="mini-btn" href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方地圖 ↗</a></div></div>
     <div class="nearby-tools"><input id="locationQuery" placeholder="輸入地點或地址，例如：桃園高鐵站" aria-label="輸入地點或地址"><button id="searchLocation">搜尋地點</button><button id="nearMe" class="secondary">使用我的位置</button><select id="radius" aria-label="附近範圍"><option value="2">附近 2 公里</option><option value="5" selected>附近 5 公里</option><option value="10">附近 10 公里</option><option value="20">附近 20 公里</option></select><button id="nearbyRoutes" class="secondary">顯示附近路線</button><a class="mini-btn" href="https://opendata.tycg.gov.tw/datalist/6d80b18f-94fd-4811-bac2-a48d72395328" target="_blank" rel="noreferrer">官方路線資料集 ↗</a><a class="mini-btn" href="https://odstag.tycg.gov.tw/datalist/cda971c3-18af-4c19-9728-33e86cf555e9" target="_blank" rel="noreferrer">官方線型資料集 ↗</a><div id="nearbyStatus" class="nearby-status">載入官方路線後，可搜尋地點或使用裝置定位，查看附近路線。</div><div id="locationResults" class="location-results" aria-live="polite" hidden></div><small class="location-attribution">地名搜尋：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · Nominatim</small></div>
     <div id="map" aria-label="桃小巴路線地圖"></div>
+    <a id="pickedRoute" class="picked-route" href="#schedule" hidden></a>
     <div class="map-legend"><span><i class="legend-line"></i>官方行駛線（即時載入）</span><span><i class="legend-line" style="background:#c0395a"></i>重疊路線以不同顏色區分</span><span><i class="legend-dot"></i>放大地圖後顯示官方站點</span><span>🚌 開啟「即時公車」後顯示可見路線位置</span><span>資料來源：桃園市公車動態資訊系統</span></div>
   </section>
 </div>
@@ -147,7 +149,7 @@ main{padding:22px clamp(12px,3vw,40px) 38px}.workspace{display:grid;grid-templat
 </main>
 <div id="favToast" class="fav-toast" role="status"></div>
 <footer class="footer">
-  <div><strong>桃小巴地圖</strong><!-- The day this version of the site was made. Change it here and in stop.html whenever either page changes. --><p>網站更新：<time datetime="2026-12-25">2026年12月25日</time></p><p>這不是官方網站。班次可能臨時調整，請以<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方公車動態</a>為準，或打 <a href="tel:1999">1999</a> 問。</p><p>「我的站牌」只存在這支手機或電腦裡。</p></div>
+  <div><strong>桃小巴地圖</strong><!-- The day this version of the site was made. Change it here and in stop.html whenever either page changes. --><p>網站更新：<time datetime="2026-12-26">2026年12月26日</time></p><p>這不是官方網站。班次可能臨時調整，請以<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">官方公車動態</a>為準，或打 <a href="tel:1999">1999</a> 問。</p><p>「我的站牌」只存在這支手機或電腦裡。</p></div>
   <div><strong>資料來源</strong><p>路線、站牌、班表、即時公車：<a href="https://ebus.tycg.gov.tw/ebus/" target="_blank" rel="noreferrer">桃園市公車動態資訊系統</a></p><p>開放資料：<a href="https://opendata.tycg.gov.tw/datalist/6d80b18f-94fd-4811-bac2-a48d72395328" target="_blank" rel="noreferrer">官方路線資料集</a>、<a href="https://opendata.tycg.gov.tw/datalist/ec47dbd5-9ed8-4c8d-8ce1-ccb63b1b72e6" target="_blank" rel="noreferrer">門牌位置坐標資料</a></p><p>地圖與地名搜尋：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p></div>
 </footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -197,6 +199,7 @@ function syncStopLayer() {
 }
 map.on('zoomend', syncStopLayer);
 let selected = null;
+let routeIsPicked = false; // The rider chose the selected route, rather than the page choosing one when it loads.
 let area = "全部";
 let officialTransitSnapshot = null;
 const vehicleLayer = L.layerGroup().addTo(map);
@@ -1569,6 +1572,7 @@ function installRoutes(nextRoutes) {
     numeric: true
   }));
   enabled.clear();
+  routeIsPicked = false;
   manualNearbyRouteOverrides.clear();
   const sharedRouteParam = new URLSearchParams(window.location.search).get('routes');
   if (sharedRouteParam !== null) {
@@ -1840,7 +1844,7 @@ function renderList() {
   document.querySelectorAll('.route-card').forEach(el => {
     el.addEventListener('click', e => {
       if (e.target.classList.contains('route-toggle')) return;
-      pickRoute(el.dataset.no);
+      pickRoute(el.dataset.no, { showOnMap: true });
     });
     el.querySelector('.route-toggle').addEventListener('change', e => {
       const key = el.dataset.no;
@@ -1875,12 +1879,14 @@ function draw(options = {}) {
     overlapSourceRoutes = routes;
   }
   const overlapColors = overlapColorsFor(toDraw, routeOverlapConflicts), visibleByKey = new Map(toDraw.map(route => [routeKey(route), route]));
+  const selectedLines = [];
   toDraw.forEach(r => {
     const key = routeKey(r), isSelected = selected && key === routeKey(selected), color = overlapColors.get(key) || (isSelected ? '#176b55' : '#6da185');
     routePaths(r).forEach((coords, index) => {
       const line = L.polyline(coords, {
-        color, weight: isSelected ? 6 : 3, opacity: isSelected ? 1 : .78, dashArray: null
+        color, weight: isSelected ? 6 : 3, opacity: isSelected ? 1 : selected && routeIsPicked ? .3 : .78, dashArray: null
       }).addTo(routeLayer);
+      if (isSelected) selectedLines.push(line);
       let currentTooltip = routeInfoTooltip([{
         route: r, pathIndex: index
       }]);
@@ -1920,7 +1926,9 @@ function draw(options = {}) {
       });
     });
   });
+  selectedLines.forEach(line => line.bringToFront());
   addVisibleStopMarkers(toDraw);
+  renderPickedRoute();
   if (locationMarker) locationMarker.remove();
   if (locationAccuracyCircle) locationAccuracyCircle.remove();
   if (nearbyCenter) {
@@ -1957,7 +1965,7 @@ function updateNearbyStatus() {
 }
 
 // The rider picked this route: make sure it is on the map, with its live buses.
-function pickRoute(id) {
+function pickRoute(id, options = {}) {
   const route = routes.find(item => routeKey(item) === String(id));
   if (!route) return;
   const wasHidden = !routeIsVisible(route);
@@ -1966,8 +1974,30 @@ function pickRoute(id) {
     if (!routeIsVisible(route)) manualNearbyRouteOverrides.add(routeKey(route));
   }
   autoShowLiveVehicles();
-  choose(id, { fitBounds: wasHidden });
+  routeIsPicked = true;
+  choose(id);
   if (wasHidden) updateNearbyStatus();
+  if (options.showOnMap) showRouteOnMap(route);
+}
+
+// On a phone the map is a screen below the route list, so a pick there has to bring the rider to it.
+function showRouteOnMap(route) {
+  const points = routePaths(route).flat();
+  map.closePopup();
+  if (points.length) map.fitBounds(L.latLngBounds(points), {
+    paddingTopLeft: [24, 56], paddingBottomRight: [24, 24], maxZoom: 15, animate: false
+  });
+  scrollMapIntoView();
+}
+
+function renderPickedRoute() {
+  const link = document.getElementById('pickedRoute');
+  const hide = !selected || !routeIsPicked;
+  if (link.hidden !== hide) {
+    link.hidden = hide;
+    map.invalidateSize({ pan: false }); // On a computer the bar takes a little height from the map.
+  }
+  if (!link.hidden) link.innerHTML = '<strong>' + escapeHtml(selected.no) + '｜' + escapeHtml(selected.origin) + '－' + escapeHtml(selected.dest) + '</strong><span>看時刻和站牌 ↓</span>';
 }
 
 function choose(id, options = {}) {
@@ -2007,7 +2037,8 @@ function renderDetails() {
   for (const stops of directionStops.values()) stops.sort((a, b) => (Number(a.orderNo) || 0) - (Number(b.orderNo) || 0));
   const tableStops = [...directionStops.entries()].sort(([a], [b]) => a - b).flatMap(([, stops]) => stops);
   const liveStopEstimates = tableStops.map(stop => ({ stop, estimate: getStopEstimate(selected, stop) }));
-  const busAnchor = liveStopEstimates.filter(entry => entry.estimate && now - entry.estimate.fetchedAt <= 90_000 && entry.estimate.eta.busId)
+  const showsToday = serviceDate === localDateValue();
+  const busAnchor = !showsToday ? null : liveStopEstimates.filter(entry => entry.estimate && now - entry.estimate.fetchedAt <= 90_000 && entry.estimate.eta.busId)
     .sort((a, b) => {
       const aMinutes = Math.max(0, Number(a.estimate.eta.etaTime) - Math.floor((now - a.estimate.fetchedAt) / 60_000));
       const bMinutes = Math.max(0, Number(b.estimate.eta.etaTime) - Math.floor((now - b.estimate.fetchedAt) / 60_000));
@@ -2021,7 +2052,6 @@ function renderDetails() {
     const stopNumber = Number(stop.orderNo) > 0 ? Number(stop.orderNo) : directionIndex + 1;
     const liveEstimate = liveStopEstimates[index]?.estimate || getStopEstimate(selected, stop);
     const scheduledEstimate = scheduledStopEstimate(selected, stop, sameDirectionStops, serviceDate, scheduleState, now);
-    const showsToday = serviceDate === localDateValue();
     const eta = stopEtaDisplay(showsToday ? liveEstimate : null, isTerminal, scheduledEstimate, now, officialStopTime(selected, stop, serviceDate));
     const busAtThisStop = busAnchor && busAnchor.stop === stop;
     const busLabel = busAtThisStop ? escapeHtml(busAnchor.estimate.eta.busId) : '—';
