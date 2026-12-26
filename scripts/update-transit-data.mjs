@@ -134,11 +134,11 @@ function makeRideTimeQuery(batch) {
   return 'query {' + selections.join(' ') + '}';
 }
 
-function stopIds(route, goBack) {
+function stopValues(route, goBack, field) {
   return (route?.stations?.edges || [])
     .filter(edge => edge.goBack === goBack)
     .sort((a, b) => a.orderNo - b.orderNo)
-    .map(edge => String(edge.node.id));
+    .map(edge => String(edge.node[field]).trim());
 }
 
 // Minutes from the first stop to each stop. Null unless every stop shows a clock time and the times never go back,
@@ -179,7 +179,8 @@ async function fetchRides(routes, schedulesByRoute, previous) {
   for (const route of routes) {
     for (const goBack of [1, 2]) {
       const key = route.id + '-' + goBack;
-      const sameStops = stopIds(route, goBack).join() === stopIds(previousRoutes.get(String(route.id)), goBack).join();
+      // Compared by name, because the official system often swaps a stop's number for that of another pole at the same stop.
+      const sameStops = stopValues(route, goBack, 'name').join() === stopValues(previousRoutes.get(String(route.id)), goBack, 'name').join();
       if (previous.rides?.[key] && sameStops) rides[key] = previous.rides[key];
     }
   }
@@ -199,7 +200,7 @@ async function fetchRides(routes, schedulesByRoute, previous) {
       const entries = (result['e' + index]?.estimateTimes?.edges || []).map(edge => edge.node);
       const comeTimes = goBack => {
         const way = entries.filter(entry => entry.goBack === goBack);
-        const matches = way.length > 1 && way.map(entry => String(entry.id)).join() === stopIds(route, goBack).join();
+        const matches = way.length > 1 && way.map(entry => String(entry.id)).join() === stopValues(route, goBack, 'id').join();
         return matches ? way.map(entry => entry.comeTime) : null;
       };
       const save = (goBack, minutes) => {
